@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Periyodik Tablo",
+    "slug": "periyodik-tablo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/simge.png",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.earles0.periyodiktablo"
+    },
+    "web": {
+      "favicon": "./assets/simge.png"
+    }
+  }
+}

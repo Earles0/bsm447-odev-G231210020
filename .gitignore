@@ -1,0 +1,39 @@
+# Bağımlılıklar
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Yerel derleme ve imzalama dosyaları
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# Hata ayıklama
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# Yerel ortam dosyaları
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# Üretilen yerel proje klasörleri
+/ios
+/android
