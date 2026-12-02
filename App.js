@@ -1,9 +1,33 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 
+const temaAnahtari = 'karanlikTema';
+
 export default function Uygulama() {
-  const [karanlikTema, setKaranlikTema] = useState(false);
+  const [karanlikTema, setKaranlikTema] = useState(null);
+
+  useEffect(() => {
+    let etkin = true;
+
+    AsyncStorage.getItem(temaAnahtari)
+      .catch(() => null)
+      .then((deger) => {
+        if (etkin) setKaranlikTema(deger === 'true');
+      });
+
+    return () => {
+      etkin = false;
+    };
+  }, []);
+
+  function temayiDegistir(deger) {
+    setKaranlikTema(deger);
+    AsyncStorage.setItem(temaAnahtari, String(deger)).catch(() => {
+      console.warn('Tema seçimi kaydedilemedi.');
+    });
+  }
 
   return (
     <View style={[stiller.ekran, karanlikTema && stiller.karanlikEkran]}>
@@ -25,8 +49,9 @@ export default function Uygulama() {
         </Text>
         <Switch
           accessibilityLabel="Karanlık tema"
-          value={karanlikTema}
-          onValueChange={setKaranlikTema}
+          value={karanlikTema === true}
+          disabled={karanlikTema === null}
+          onValueChange={temayiDegistir}
         />
       </View>
       <StatusBar style={karanlikTema ? 'light' : 'dark'} />
