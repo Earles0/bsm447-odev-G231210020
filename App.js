@@ -1,12 +1,38 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Switch, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const temaAnahtari = 'karanlikTema';
+const veriAdresi =
+  'https://raw.githubusercontent.com/Bowserinator/Periodic-Table-JSON/master/PeriodicTableJSON.json';
+
+const elementAdlari = {
+  H: 'Hidrojen',
+  He: 'Helyum',
+  C: 'Karbon',
+  N: 'Azot',
+  O: 'Oksijen',
+  F: 'Flor',
+  Ne: 'Neon',
+  P: 'Fosfor',
+  S: 'Kükürt',
+  Cl: 'Klor',
+  Ar: 'Argon',
+  Se: 'Selenyum',
+  Br: 'Brom',
+  Kr: 'Kripton',
+  I: 'İyot',
+  Xe: 'Ksenon',
+  Rn: 'Radon',
+  Og: 'Oganesson',
+};
 
 export default function Uygulama() {
   const [karanlikTema, setKaranlikTema] = useState(null);
+  const [elementler, setElementler] = useState([]);
+  const [listeMesaji, setListeMesaji] = useState('Elementler yükleniyor…');
 
   useEffect(() => {
     let etkin = true;
@@ -22,6 +48,29 @@ export default function Uygulama() {
     };
   }, []);
 
+  useEffect(() => {
+    const istek = new AbortController();
+
+    fetch(veriAdresi, { signal: istek.signal })
+      .then((yanit) => {
+        if (!yanit.ok) throw new Error('Elementler alınamadı.');
+        return yanit.json();
+      })
+      .then(({ elements }) => {
+        const secilenler = elements.filter(({ category }) =>
+          category?.includes('nonmetal') || category?.includes('noble gas')
+        );
+        if (istek.signal.aborted) return;
+        setElementler(secilenler);
+        setListeMesaji('Element bulunamadı.');
+      })
+      .catch(() => {
+        if (!istek.signal.aborted) setListeMesaji('Elementler yüklenemedi.');
+      });
+
+    return () => istek.abort();
+  }, []);
+
   function temayiDegistir(deger) {
     setKaranlikTema(deger);
     AsyncStorage.setItem(temaAnahtari, String(deger)).catch(() => {
@@ -30,7 +79,7 @@ export default function Uygulama() {
   }
 
   return (
-    <View style={[stiller.ekran, karanlikTema && stiller.karanlikEkran]}>
+    <SafeAreaView style={[stiller.ekran, karanlikTema && stiller.karanlikEkran]}>
       <View style={stiller.simge} accessible={false} aria-hidden>
         <Text style={stiller.sembol}>H</Text>
       </View>
@@ -54,8 +103,23 @@ export default function Uygulama() {
           onValueChange={temayiDegistir}
         />
       </View>
+      <FlatList
+        style={stiller.liste}
+        data={elementler}
+        keyExtractor={(element) => String(element.number)}
+        ListEmptyComponent={
+          <Text style={[stiller.satir, karanlikTema && stiller.acikYazi]}>
+            {listeMesaji}
+          </Text>
+        }
+        renderItem={({ item }) => (
+          <Text style={[stiller.satir, karanlikTema && stiller.acikYazi]}>
+            {item.number} · {item.symbol} · {elementAdlari[item.symbol] ?? item.name}
+          </Text>
+        )}
+      />
       <StatusBar style={karanlikTema ? 'light' : 'dark'} />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -65,7 +129,6 @@ const stiller = StyleSheet.create({
     padding: 24,
     backgroundColor: '#F5F7FA',
     alignItems: 'center',
-    justifyContent: 'center',
   },
   karanlikEkran: {
     backgroundColor: '#142A3C',
@@ -103,6 +166,17 @@ const stiller = StyleSheet.create({
     marginTop: 22,
   },
   temaYazisi: {
+    color: '#142A3C',
+    fontSize: 16,
+  },
+  liste: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 480,
+    marginTop: 20,
+  },
+  satir: {
+    paddingVertical: 8,
     color: '#142A3C',
     fontSize: 16,
   },
