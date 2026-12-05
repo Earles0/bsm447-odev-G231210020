@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FlatList, StyleSheet, Switch, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -33,6 +33,7 @@ export default function Uygulama() {
   const [karanlikTema, setKaranlikTema] = useState(null);
   const [elementler, setElementler] = useState([]);
   const [listeMesaji, setListeMesaji] = useState('Elementler yükleniyor…');
+  const [arama, setArama] = useState('');
 
   useEffect(() => {
     let etkin = true;
@@ -78,6 +79,20 @@ export default function Uygulama() {
     });
   }
 
+  const aranan = arama.trim();
+  const arananAd = aranan.toLocaleLowerCase('tr-TR');
+  const arananSembol = aranan.toLowerCase();
+  const gorunenElementler = aranan
+    ? elementler.filter(({ name, symbol, number }) => {
+        const ad = elementAdlari[symbol] ?? name;
+        return (
+          ad.toLocaleLowerCase('tr-TR').includes(arananAd) ||
+          symbol.toLowerCase().includes(arananSembol) ||
+          String(number) === aranan
+        );
+      })
+    : elementler;
+
   return (
     <SafeAreaView style={[stiller.ekran, karanlikTema && stiller.karanlikEkran]}>
       <View style={stiller.simge} accessible={false} aria-hidden>
@@ -103,13 +118,23 @@ export default function Uygulama() {
           onValueChange={temayiDegistir}
         />
       </View>
+      <TextInput
+        style={[stiller.genisAlan, stiller.arama, karanlikTema && stiller.acikYazi]}
+        accessibilityLabel="Element ara"
+        placeholder="Ad, sembol veya atom numarası"
+        placeholderTextColor={karanlikTema ? '#BACBD8' : '#4A6173'}
+        autoCapitalize="none"
+        autoCorrect={false}
+        value={arama}
+        onChangeText={setArama}
+      />
       <FlatList
-        style={stiller.liste}
-        data={elementler}
+        style={[stiller.genisAlan, stiller.liste]}
+        data={gorunenElementler}
         keyExtractor={(element) => String(element.number)}
         ListEmptyComponent={
           <Text style={[stiller.satir, karanlikTema && stiller.acikYazi]}>
-            {listeMesaji}
+            {elementler.length ? 'Sonuç bulunamadı.' : listeMesaji}
           </Text>
         }
         renderItem={({ item }) => (
@@ -169,11 +194,23 @@ const stiller = StyleSheet.create({
     color: '#142A3C',
     fontSize: 16,
   },
-  liste: {
-    flex: 1,
+  genisAlan: {
     width: '100%',
     maxWidth: 480,
+  },
+  arama: {
     marginTop: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#8293A1',
+    borderRadius: 8,
+    color: '#142A3C',
+    fontSize: 16,
+  },
+  liste: {
+    flex: 1,
+    marginTop: 8,
   },
   satir: {
     paddingVertical: 8,
