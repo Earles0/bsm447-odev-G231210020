@@ -29,6 +29,13 @@ const elementAdlari = {
   Og: 'Oganesson',
 };
 
+const kategoriler = {
+  'diatomic nonmetal': { ad: 'İki atomlu ametal', renk: '#DCEFEB' },
+  'polyatomic nonmetal': { ad: 'Çok atomlu ametal', renk: '#FCEAD4' },
+  'noble gas': { ad: 'Soy gaz', renk: '#DDE8F7' },
+  'unknown, predicted to be noble gas': { ad: 'Tahmini soy gaz', renk: '#EAE2F5' },
+};
+
 export default function Uygulama() {
   const [karanlikTema, setKaranlikTema] = useState(null);
   const [elementler, setElementler] = useState([]);
@@ -137,11 +144,22 @@ export default function Uygulama() {
             {elementler.length ? 'Sonuç bulunamadı.' : listeMesaji}
           </Text>
         }
-        renderItem={({ item }) => (
-          <Text style={[stiller.satir, karanlikTema && stiller.acikYazi]}>
-            {item.number} · {item.symbol} · {elementAdlari[item.symbol] ?? item.name}
-          </Text>
-        )}
+        renderItem={({ item }) => {
+          const kategori = kategoriler[item.category];
+
+          return (
+            <View style={stiller.elementSatiri}>
+              <Text style={[stiller.satir, karanlikTema && stiller.acikYazi]}>
+                {item.number} · {item.symbol} · {elementAdlari[item.symbol] ?? item.name}
+              </Text>
+              {kategori && (
+                <Text style={[stiller.etiket, { backgroundColor: kategori.renk }]}>
+                  {kategori.ad}
+                </Text>
+              )}
+            </View>
+          );
+        }}
       />
       <StatusBar style={karanlikTema ? 'light' : 'dark'} />
     </SafeAreaView>
@@ -211,6 +229,20 @@ const stiller = StyleSheet.create({
   liste: {
     flex: 1,
     marginTop: 8,
+  },
+  elementSatiri: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: 8,
+  },
+  etiket: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    color: '#142A3C',
+    fontSize: 12,
   },
   satir: {
     paddingVertical: 8,
