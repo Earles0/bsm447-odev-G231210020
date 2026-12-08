@@ -39,6 +39,12 @@ const kategoriler = {
   'unknown, predicted to be noble gas': { ad: 'Tahmini soy gaz', renk: '#EAE2F5' },
 };
 
+const fizikselHaller = {
+  Solid: 'Katı',
+  Liquid: 'Sıvı',
+  Gas: 'Gaz',
+};
+
 export default function Uygulama() {
   const [karanlikTema, setKaranlikTema] = useState(null);
 
@@ -195,7 +201,15 @@ function ElementListesi({ navigation, karanlikTema, temayiDegistir }) {
 
 function ElementDetayi({ route }) {
   const { dark } = useTheme();
-  const { name, symbol, number, atomic_mass, category } = route.params.element;
+  const {
+    name,
+    symbol,
+    number,
+    atomic_mass,
+    category,
+    phase,
+    electron_configuration_semantic: elektronDizilimi,
+  } = route.params.element;
   const kutle = Number.isFinite(atomic_mass)
     ? atomic_mass.toFixed(2).replace('.', ',') + ' u'
     : 'Bilinmiyor';
@@ -209,6 +223,12 @@ function ElementDetayi({ route }) {
       <Text style={[stiller.satir, dark && stiller.acikYazi]}>Atom kütlesi: {kutle}</Text>
       <Text style={[stiller.satir, dark && stiller.acikYazi]}>
         Kategori: {kategoriler[category]?.ad ?? 'Bilinmiyor'}
+      </Text>
+      <Text style={[stiller.satir, dark && stiller.acikYazi]}>
+        Fiziksel hâli: {fizikselHaller[phase] ?? 'Bilinmiyor'}
+      </Text>
+      <Text style={[stiller.satir, dark && stiller.acikYazi]}>
+        Elektron dizilimi: {elektronDizilimi?.trim() || 'Bilinmiyor'}
       </Text>
     </SafeAreaView>
   );
