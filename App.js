@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
-import { FlatList, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { DarkTheme, DefaultTheme, NavigationContainer, useTheme } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const temaAnahtari = 'karanlikTema';
+const Yigin = createNativeStackNavigator();
 const veriAdresi =
   'https://raw.githubusercontent.com/Bowserinator/Periodic-Table-JSON/master/PeriodicTableJSON.json';
 
@@ -38,9 +41,6 @@ const kategoriler = {
 
 export default function Uygulama() {
   const [karanlikTema, setKaranlikTema] = useState(null);
-  const [elementler, setElementler] = useState([]);
-  const [listeMesaji, setListeMesaji] = useState('Elementler yükleniyor…');
-  const [arama, setArama] = useState('');
 
   useEffect(() => {
     let etkin = true;
@@ -55,6 +55,37 @@ export default function Uygulama() {
       etkin = false;
     };
   }, []);
+
+  function temayiDegistir(deger) {
+    setKaranlikTema(deger);
+    AsyncStorage.setItem(temaAnahtari, String(deger)).catch(() => {
+      console.warn('Tema seçimi kaydedilemedi.');
+    });
+  }
+
+  return (
+    <NavigationContainer theme={karanlikTema ? DarkTheme : DefaultTheme}>
+      <StatusBar style={karanlikTema ? 'light' : 'dark'} />
+      <Yigin.Navigator screenOptions={{ headerBackTitle: 'Liste' }}>
+        <Yigin.Screen name="Liste" options={{ headerShown: false }}>
+          {({ navigation }) => (
+            <ElementListesi
+              navigation={navigation}
+              karanlikTema={karanlikTema}
+              temayiDegistir={temayiDegistir}
+            />
+          )}
+        </Yigin.Screen>
+        <Yigin.Screen name="Detay" component={ElementDetayi} options={{ title: 'Element detayı' }} />
+      </Yigin.Navigator>
+    </NavigationContainer>
+  );
+}
+
+function ElementListesi({ navigation, karanlikTema, temayiDegistir }) {
+  const [elementler, setElementler] = useState([]);
+  const [listeMesaji, setListeMesaji] = useState('Elementler yükleniyor…');
+  const [arama, setArama] = useState('');
 
   useEffect(() => {
     const istek = new AbortController();
@@ -78,13 +109,6 @@ export default function Uygulama() {
 
     return () => istek.abort();
   }, []);
-
-  function temayiDegistir(deger) {
-    setKaranlikTema(deger);
-    AsyncStorage.setItem(temaAnahtari, String(deger)).catch(() => {
-      console.warn('Tema seçimi kaydedilemedi.');
-    });
-  }
 
   const aranan = arama.trim();
   const arananAd = aranan.toLocaleLowerCase('tr-TR');
@@ -148,7 +172,11 @@ export default function Uygulama() {
           const kategori = kategoriler[item.category];
 
           return (
-            <View style={stiller.elementSatiri}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => navigation.navigate('Detay', { element: item })}
+              style={stiller.elementSatiri}
+            >
               <Text style={[stiller.satir, karanlikTema && stiller.acikYazi]}>
                 {item.number} · {item.symbol} · {elementAdlari[item.symbol] ?? item.name}
               </Text>
@@ -157,11 +185,31 @@ export default function Uygulama() {
                   {kategori.ad}
                 </Text>
               )}
-            </View>
+            </Pressable>
           );
         }}
       />
-      <StatusBar style={karanlikTema ? 'light' : 'dark'} />
+    </SafeAreaView>
+  );
+}
+
+function ElementDetayi({ route }) {
+  const { dark } = useTheme();
+  const { name, symbol, number, atomic_mass, category } = route.params.element;
+  const kutle = Number.isFinite(atomic_mass)
+    ? atomic_mass.toFixed(2).replace('.', ',') + ' u'
+    : 'Bilinmiyor';
+
+  return (
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={[stiller.ekran, dark && stiller.karanlikEkran]}>
+      <Text accessibilityRole="header" style={[stiller.baslik, dark && stiller.acikYazi]}>
+        {elementAdlari[symbol] ?? name} ({symbol})
+      </Text>
+      <Text style={[stiller.satir, dark && stiller.acikYazi]}>Atom numarası: {number}</Text>
+      <Text style={[stiller.satir, dark && stiller.acikYazi]}>Atom kütlesi: {kutle}</Text>
+      <Text style={[stiller.satir, dark && stiller.acikYazi]}>
+        Kategori: {kategoriler[category]?.ad ?? 'Bilinmiyor'}
+      </Text>
     </SafeAreaView>
   );
 }
