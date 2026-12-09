@@ -45,6 +45,12 @@ const fizikselHaller = {
   Gas: 'Gaz',
 };
 
+const kesifAdlari = {
+  'Ancient Egypt': 'Antik Mısır',
+  'Ancient china': 'Antik Çin',
+  'Joint Institute for Nuclear Research': 'Birleşik Nükleer Araştırma Enstitüsü',
+};
+
 export default function Uygulama() {
   const [karanlikTema, setKaranlikTema] = useState(null);
 
@@ -209,10 +215,12 @@ function ElementDetayi({ route }) {
     category,
     phase,
     electron_configuration_semantic: elektronDizilimi,
+    discovered_by: kesifBilgisi,
   } = route.params.element;
   const kutle = Number.isFinite(atomic_mass)
     ? atomic_mass.toFixed(2).replace('.', ',') + ' u'
     : 'Bilinmiyor';
+  const kesfeden = kesifBilgisi?.trim();
 
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[stiller.ekran, dark && stiller.karanlikEkran]}>
@@ -229,6 +237,9 @@ function ElementDetayi({ route }) {
       </Text>
       <Text style={[stiller.satir, dark && stiller.acikYazi]}>
         Elektron dizilimi: {elektronDizilimi?.trim() || 'Bilinmiyor'}
+      </Text>
+      <Text style={[stiller.satir, dark && stiller.acikYazi]}>
+        Keşfeden: {kesifAdlari[kesfeden] ?? (kesfeden || 'Bilinmiyor')}
       </Text>
     </SafeAreaView>
   );
