@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const temaAnahtari = 'karanlikTema';
+const kayitAnahtari = 'kaydedilenElementler';
 const Yigin = createNativeStackNavigator();
 const Sekmeler = createBottomTabNavigator();
 const veriAdresi =
@@ -55,6 +56,8 @@ const kesifAdlari = {
 
 export default function Uygulama() {
   const [karanlikTema, setKaranlikTema] = useState(null);
+  const [kayitlar, setKayitlar] = useState(null);
+  const [kayitDurumu, setKayitDurumu] = useState('hazir');
 
   useEffect(() => {
     let etkin = true;
@@ -63,6 +66,13 @@ export default function Uygulama() {
       .catch(() => null)
       .then((deger) => {
         if (etkin) setKaranlikTema(deger === 'true');
+      });
+
+    AsyncStorage.getItem(kayitAnahtari)
+      .then((deger) => JSON.parse(deger ?? '[]'))
+      .catch(() => [])
+      .then((liste) => {
+        if (etkin) setKayitlar(Array.isArray(liste) ? liste : []);
       });
 
     return () => {
@@ -77,25 +87,54 @@ export default function Uygulama() {
     });
   }
 
+  async function kaydiDegistir(element) {
+    if (!kayitlar || kayitDurumu === 'yaziliyor') return;
+
+    const kayitli = kayitlar.some((kayit) => kayit.number === element.number);
+    const yeniKayitlar = kayitli
+      ? kayitlar.filter((kayit) => kayit.number !== element.number)
+      : [...kayitlar, element];
+
+    setKayitDurumu('yaziliyor');
+    try {
+      await AsyncStorage.setItem(kayitAnahtari, JSON.stringify(yeniKayitlar));
+      setKayitlar(yeniKayitlar);
+      setKayitDurumu('hazir');
+    } catch {
+      setKayitDurumu('hata');
+    }
+  }
+
   return (
     <NavigationContainer theme={karanlikTema ? DarkTheme : DefaultTheme}>
       <StatusBar style={karanlikTema ? 'light' : 'dark'} />
-      <Yigin.Navigator screenOptions={{ headerBackTitle: 'Liste' }}>
+      <Yigin.Navigator screenOptions={{ headerBackTitle: 'Geri' }}>
         <Yigin.Screen name="Ana" options={{ headerShown: false, title: 'Liste' }}>
           {() => (
             <AnaSekmeler
               karanlikTema={karanlikTema}
               temayiDegistir={temayiDegistir}
+              kayitlar={kayitlar}
             />
           )}
         </Yigin.Screen>
-        <Yigin.Screen name="Detay" component={ElementDetayi} options={{ title: 'Element detayı' }} />
+        <Yigin.Screen name="Detay" options={{ title: 'Element detayı' }}>
+          {({ route }) => (
+            <ElementDetayi
+              element={route.params.element}
+              kayitli={kayitlar?.some((kayit) => kayit.number === route.params.element.number)}
+              kayitYapilabilir={kayitlar !== null && kayitDurumu !== 'yaziliyor'}
+              kayitHatasi={kayitDurumu === 'hata'}
+              kaydiDegistir={kaydiDegistir}
+            />
+          )}
+        </Yigin.Screen>
       </Yigin.Navigator>
     </NavigationContainer>
   );
 }
 
-function AnaSekmeler({ karanlikTema, temayiDegistir }) {
+function AnaSekmeler({ karanlikTema, temayiDegistir, kayitlar }) {
   return (
     <Sekmeler.Navigator screenOptions={{ headerShown: false }}>
       <Sekmeler.Screen
@@ -114,11 +153,12 @@ function AnaSekmeler({ karanlikTema, temayiDegistir }) {
       </Sekmeler.Screen>
       <Sekmeler.Screen
         name="Kaydedilenler"
-        component={Kaydedilenler}
         options={{
           tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>☆</Text>,
         }}
-      />
+      >
+        {({ navigation }) => <Kaydedilenler navigation={navigation} kayitlar={kayitlar} />}
+      </Sekmeler.Screen>
     </Sekmeler.Navigator>
   );
 }
@@ -212,32 +252,35 @@ function ElementListesi({ navigation, karanlikTema, temayiDegistir }) {
             {elementler.length ? 'Sonuç bulunamadı.' : listeMesaji}
           </Text>
         }
-        renderItem={({ item }) => {
-          const kategori = kategoriler[item.category];
-
-          return (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => navigation.navigate('Detay', { element: item })}
-              style={stiller.elementSatiri}
-            >
-              <Text style={[stiller.satir, karanlikTema && stiller.acikYazi]}>
-                {item.number} · {item.symbol} · {elementAdlari[item.symbol] ?? item.name}
-              </Text>
-              {kategori && (
-                <Text style={[stiller.etiket, { backgroundColor: kategori.renk }]}>
-                  {kategori.ad}
-                </Text>
-              )}
-            </Pressable>
-          );
-        }}
+        renderItem={({ item }) => <ElementSatiri element={item} navigation={navigation} />}
       />
     </SafeAreaView>
   );
 }
 
-function Kaydedilenler() {
+function ElementSatiri({ element, navigation }) {
+  const { dark } = useTheme();
+  const kategori = kategoriler[element.category];
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => navigation.navigate('Detay', { element })}
+      style={stiller.elementSatiri}
+    >
+      <Text style={[stiller.satir, dark && stiller.acikYazi]}>
+        {element.number} · {element.symbol} · {elementAdlari[element.symbol] ?? element.name}
+      </Text>
+      {kategori && (
+        <Text style={[stiller.etiket, { backgroundColor: kategori.renk }]}>
+          {kategori.ad}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+function Kaydedilenler({ navigation, kayitlar }) {
   const { dark } = useTheme();
 
   return (
@@ -245,14 +288,22 @@ function Kaydedilenler() {
       <Text accessibilityRole="header" style={[stiller.baslik, dark && stiller.acikYazi]}>
         Kaydedilenler
       </Text>
-      <Text style={[stiller.altBaslik, dark && stiller.acikYazi]}>
-        Henüz kaydedilen element yok.
-      </Text>
+      <FlatList
+        style={[stiller.genisAlan, stiller.liste]}
+        data={kayitlar ?? []}
+        keyExtractor={(element) => String(element.number)}
+        renderItem={({ item }) => <ElementSatiri element={item} navigation={navigation} />}
+        ListEmptyComponent={
+          <Text style={[stiller.altBaslik, dark && stiller.acikYazi]}>
+            {kayitlar ? 'Henüz kaydedilen element yok.' : 'Kayıtlar yükleniyor…'}
+          </Text>
+        }
+      />
     </SafeAreaView>
   );
 }
 
-function ElementDetayi({ route }) {
+function ElementDetayi({ element, kayitli, kayitYapilabilir, kayitHatasi, kaydiDegistir }) {
   const { dark } = useTheme();
   const {
     name,
@@ -263,7 +314,7 @@ function ElementDetayi({ route }) {
     phase,
     electron_configuration_semantic: elektronDizilimi,
     discovered_by: kesifBilgisi,
-  } = route.params.element;
+  } = element;
   const kutle = Number.isFinite(atomic_mass)
     ? atomic_mass.toFixed(2).replace('.', ',') + ' u'
     : 'Bilinmiyor';
@@ -288,6 +339,21 @@ function ElementDetayi({ route }) {
       <Text style={[stiller.satir, dark && stiller.acikYazi]}>
         Keşfeden: {kesifAdlari[kesfeden] ?? (kesfeden || 'Bilinmiyor')}
       </Text>
+      <Pressable
+        accessibilityRole="button"
+        disabled={!kayitYapilabilir}
+        onPress={() => kaydiDegistir(element)}
+        style={[stiller.kayitDugmesi, !kayitYapilabilir && { opacity: 0.6 }]}
+      >
+        <Text style={stiller.acikYazi}>
+          {kayitli ? 'Kaydedilenlerden çıkar' : 'Kaydet'}
+        </Text>
+      </Pressable>
+      {kayitHatasi && (
+        <Text style={[stiller.satir, dark && stiller.acikYazi]}>
+          Kayıt değiştirilemedi. Tekrar deneyin.
+        </Text>
+      )}
     </SafeAreaView>
   );
 }
@@ -355,6 +421,13 @@ const stiller = StyleSheet.create({
   liste: {
     flex: 1,
     marginTop: 8,
+  },
+  kayitDugmesi: {
+    marginTop: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: 8,
+    backgroundColor: '#214C6B',
   },
   elementSatiri: {
     flexDirection: 'row',
