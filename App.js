@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DarkTheme, DefaultTheme, NavigationContainer, useTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
@@ -8,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 const temaAnahtari = 'karanlikTema';
 const Yigin = createNativeStackNavigator();
+const Sekmeler = createBottomTabNavigator();
 const veriAdresi =
   'https://raw.githubusercontent.com/Bowserinator/Periodic-Table-JSON/master/PeriodicTableJSON.json';
 
@@ -79,10 +81,9 @@ export default function Uygulama() {
     <NavigationContainer theme={karanlikTema ? DarkTheme : DefaultTheme}>
       <StatusBar style={karanlikTema ? 'light' : 'dark'} />
       <Yigin.Navigator screenOptions={{ headerBackTitle: 'Liste' }}>
-        <Yigin.Screen name="Liste" options={{ headerShown: false }}>
-          {({ navigation }) => (
-            <ElementListesi
-              navigation={navigation}
+        <Yigin.Screen name="Ana" options={{ headerShown: false, title: 'Liste' }}>
+          {() => (
+            <AnaSekmeler
               karanlikTema={karanlikTema}
               temayiDegistir={temayiDegistir}
             />
@@ -91,6 +92,34 @@ export default function Uygulama() {
         <Yigin.Screen name="Detay" component={ElementDetayi} options={{ title: 'Element detayı' }} />
       </Yigin.Navigator>
     </NavigationContainer>
+  );
+}
+
+function AnaSekmeler({ karanlikTema, temayiDegistir }) {
+  return (
+    <Sekmeler.Navigator screenOptions={{ headerShown: false }}>
+      <Sekmeler.Screen
+        name="Liste"
+        options={{
+          tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>☰</Text>,
+        }}
+      >
+        {({ navigation }) => (
+          <ElementListesi
+            navigation={navigation}
+            karanlikTema={karanlikTema}
+            temayiDegistir={temayiDegistir}
+          />
+        )}
+      </Sekmeler.Screen>
+      <Sekmeler.Screen
+        name="Kaydedilenler"
+        component={Kaydedilenler}
+        options={{
+          tabBarIcon: ({ color, size }) => <Text style={{ color, fontSize: size }}>☆</Text>,
+        }}
+      />
+    </Sekmeler.Navigator>
   );
 }
 
@@ -137,7 +166,10 @@ function ElementListesi({ navigation, karanlikTema, temayiDegistir }) {
     : elementler;
 
   return (
-    <SafeAreaView style={[stiller.ekran, karanlikTema && stiller.karanlikEkran]}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[stiller.ekran, karanlikTema && stiller.karanlikEkran]}
+    >
       <View style={stiller.simge} accessible={false} aria-hidden>
         <Text style={stiller.sembol}>H</Text>
       </View>
@@ -201,6 +233,21 @@ function ElementListesi({ navigation, karanlikTema, temayiDegistir }) {
           );
         }}
       />
+    </SafeAreaView>
+  );
+}
+
+function Kaydedilenler() {
+  const { dark } = useTheme();
+
+  return (
+    <SafeAreaView edges={['top', 'left', 'right']} style={[stiller.ekran, dark && stiller.karanlikEkran]}>
+      <Text accessibilityRole="header" style={[stiller.baslik, dark && stiller.acikYazi]}>
+        Kaydedilenler
+      </Text>
+      <Text style={[stiller.altBaslik, dark && stiller.acikYazi]}>
+        Henüz kaydedilen element yok.
+      </Text>
     </SafeAreaView>
   );
 }
