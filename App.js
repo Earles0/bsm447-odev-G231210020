@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DarkTheme, DefaultTheme, NavigationContainer, useTheme } from '@react-navigation/native';
@@ -314,6 +314,7 @@ function ElementDetayi({ element, kayitli, kayitYapilabilir, kayitHatasi, kaydiD
     phase,
     electron_configuration_semantic: elektronDizilimi,
     discovered_by: kesifBilgisi,
+    summary: ozet,
   } = element;
   const kutle = Number.isFinite(atomic_mass)
     ? atomic_mass.toFixed(2).replace('.', ',') + ' u'
@@ -322,23 +323,31 @@ function ElementDetayi({ element, kayitli, kayitYapilabilir, kayitHatasi, kaydiD
 
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[stiller.ekran, dark && stiller.karanlikEkran]}>
-      <Text accessibilityRole="header" style={[stiller.baslik, dark && stiller.acikYazi]}>
-        {elementAdlari[symbol] ?? name} ({symbol})
-      </Text>
-      <Text style={[stiller.satir, dark && stiller.acikYazi]}>Atom numarası: {number}</Text>
-      <Text style={[stiller.satir, dark && stiller.acikYazi]}>Atom kütlesi: {kutle}</Text>
-      <Text style={[stiller.satir, dark && stiller.acikYazi]}>
-        Kategori: {kategoriler[category]?.ad ?? 'Bilinmiyor'}
-      </Text>
-      <Text style={[stiller.satir, dark && stiller.acikYazi]}>
-        Fiziksel hâli: {fizikselHaller[phase] ?? 'Bilinmiyor'}
-      </Text>
-      <Text style={[stiller.satir, dark && stiller.acikYazi]}>
-        Elektron dizilimi: {elektronDizilimi?.trim() || 'Bilinmiyor'}
-      </Text>
-      <Text style={[stiller.satir, dark && stiller.acikYazi]}>
-        Keşfeden: {kesifAdlari[kesfeden] ?? (kesfeden || 'Bilinmiyor')}
-      </Text>
+      <ScrollView style={stiller.genisAlan} contentContainerStyle={stiller.detay}>
+        <Text accessibilityRole="header" style={[stiller.baslik, dark && stiller.acikYazi]}>
+          {elementAdlari[symbol] ?? name} ({symbol})
+        </Text>
+        <Text style={[stiller.satir, dark && stiller.acikYazi]}>Atom numarası: {number}</Text>
+        <Text style={[stiller.satir, dark && stiller.acikYazi]}>Atom kütlesi: {kutle}</Text>
+        <Text style={[stiller.satir, dark && stiller.acikYazi]}>
+          Kategori: {kategoriler[category]?.ad ?? 'Bilinmiyor'}
+        </Text>
+        <Text style={[stiller.satir, dark && stiller.acikYazi]}>
+          Fiziksel hâli: {fizikselHaller[phase] ?? 'Bilinmiyor'}
+        </Text>
+        <Text style={[stiller.satir, dark && stiller.acikYazi]}>
+          Elektron dizilimi: {elektronDizilimi?.trim() || 'Bilinmiyor'}
+        </Text>
+        <Text style={[stiller.satir, dark && stiller.acikYazi]}>
+          Keşfeden: {kesifAdlari[kesfeden] ?? (kesfeden || 'Bilinmiyor')}
+        </Text>
+        <Text accessibilityRole="header" style={[stiller.ozetBasligi, dark && stiller.acikYazi]}>
+          Özet
+        </Text>
+        <Text style={[stiller.ozet, dark && stiller.acikYazi]}>
+          {ozet?.trim() || 'Özet bulunamadı.'}
+        </Text>
+      </ScrollView>
       <Pressable
         accessibilityRole="button"
         disabled={!kayitYapilabilir}
@@ -421,6 +430,20 @@ const stiller = StyleSheet.create({
   liste: {
     flex: 1,
     marginTop: 8,
+  },
+  detay: {
+    alignItems: 'center',
+  },
+  ozetBasligi: {
+    marginVertical: 8,
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#142A3C',
+  },
+  ozet: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#142A3C',
   },
   kayitDugmesi: {
     marginTop: 12,
