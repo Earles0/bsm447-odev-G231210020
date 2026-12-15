@@ -13,6 +13,9 @@
     },
     "web": {
       "favicon": "./assets/simge.png"
-    }
+    },
+    "plugins": [
+      "expo-status-bar"
+    ]
   }
 }

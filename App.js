@@ -163,6 +163,10 @@ function AnaSekmeler({ karanlikTema, temayiDegistir, kayitlar }) {
   );
 }
 
+function aramaMetni(metin) {
+  return metin.replace(/[İIı]/g, 'i').toLowerCase();
+}
+
 function ElementListesi({ navigation, karanlikTema, temayiDegistir }) {
   const [elementler, setElementler] = useState([]);
   const [listeMesaji, setListeMesaji] = useState('Elementler yükleniyor…');
@@ -191,15 +195,14 @@ function ElementListesi({ navigation, karanlikTema, temayiDegistir }) {
     return () => istek.abort();
   }, []);
 
-  const aranan = arama.trim();
-  const arananAd = aranan.toLocaleLowerCase('tr-TR');
-  const arananSembol = aranan.toLowerCase();
+  const aranan = aramaMetni(arama.trim());
   const gorunenElementler = aranan
     ? elementler.filter(({ name, symbol, number }) => {
         const ad = elementAdlari[symbol] ?? name;
         return (
-          ad.toLocaleLowerCase('tr-TR').includes(arananAd) ||
-          symbol.toLowerCase().includes(arananSembol) ||
+          aramaMetni(ad).includes(aranan) ||
+          aramaMetni(name).includes(aranan) ||
+          aramaMetni(symbol).includes(aranan) ||
           String(number) === aranan
         );
       })
@@ -246,6 +249,7 @@ function ElementListesi({ navigation, karanlikTema, temayiDegistir }) {
       <FlatList
         style={[stiller.genisAlan, stiller.liste]}
         data={gorunenElementler}
+        keyboardShouldPersistTaps="handled"
         keyExtractor={(element) => String(element.number)}
         ListEmptyComponent={
           <Text style={[stiller.satir, karanlikTema && stiller.acikYazi]}>
@@ -261,6 +265,7 @@ function ElementListesi({ navigation, karanlikTema, temayiDegistir }) {
 function ElementSatiri({ element, navigation }) {
   const { dark } = useTheme();
   const kategori = kategoriler[element.category];
+  const ad = elementAdlari[element.symbol] ?? element.name;
 
   return (
     <Pressable
@@ -268,9 +273,14 @@ function ElementSatiri({ element, navigation }) {
       onPress={() => navigation.navigate('Detay', { element })}
       style={stiller.elementSatiri}
     >
-      <Text style={[stiller.satir, dark && stiller.acikYazi]}>
-        {element.number} · {element.symbol} · {elementAdlari[element.symbol] ?? element.name}
-      </Text>
+      <View style={stiller.adAlani}>
+        <Text style={[stiller.elementAdi, dark && stiller.acikYazi]}>
+          {element.number} · {element.symbol} · {ad}
+        </Text>
+        {ad !== element.name && (
+          <Text style={[stiller.kaynakAdi, dark && stiller.acikYazi]}>{element.name}</Text>
+        )}
+      </View>
       {kategori && (
         <Text style={[stiller.etiket, { backgroundColor: kategori.renk }]}>
           {kategori.ad}
@@ -320,6 +330,7 @@ function ElementDetayi({ element, kayitli, kayitYapilabilir, kayitHatasi, kaydiD
     ? atomic_mass.toFixed(2).replace('.', ',') + ' u'
     : 'Bilinmiyor';
   const kesfeden = kesifBilgisi?.trim();
+  const tur = kategoriler[category];
 
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[stiller.ekran, dark && stiller.karanlikEkran]}>
@@ -329,8 +340,8 @@ function ElementDetayi({ element, kayitli, kayitYapilabilir, kayitHatasi, kaydiD
         </Text>
         <Text style={[stiller.satir, dark && stiller.acikYazi]}>Atom numarası: {number}</Text>
         <Text style={[stiller.satir, dark && stiller.acikYazi]}>Atom kütlesi: {kutle}</Text>
-        <Text style={[stiller.satir, dark && stiller.acikYazi]}>
-          Kategori: {kategoriler[category]?.ad ?? 'Bilinmiyor'}
+        <Text style={[stiller.etiket, { backgroundColor: tur?.renk ?? '#DDE8F7' }]}>
+          Kategori: {tur?.ad ?? 'Bilinmiyor'}
         </Text>
         <Text style={[stiller.satir, dark && stiller.acikYazi]}>
           Fiziksel hâli: {fizikselHaller[phase] ?? 'Bilinmiyor'}
@@ -453,11 +464,23 @@ const stiller = StyleSheet.create({
     backgroundColor: '#214C6B',
   },
   elementSatiri: {
+    minHeight: 52,
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     columnGap: 8,
+  },
+  adAlani: {
+    paddingVertical: 6,
+  },
+  elementAdi: {
+    fontSize: 16,
+    color: '#142A3C',
+  },
+  kaynakAdi: {
+    fontSize: 13,
+    color: '#4A6173',
   },
   etiket: {
     paddingHorizontal: 8,
